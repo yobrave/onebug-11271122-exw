@@ -1,11 +1,40 @@
+# exw r2 — one-word-from-ex gate, namedtuple style
+import collections
 import json
 import os
-import shutil
-from pathlib import Path
 
-mine = Path(__file__).resolve().parent
-into = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "out"))
-into.mkdir(parents=True, exist_ok=True)
-shutil.copy(mine / "entry.txt", into / "entry.txt")
-# stdout stamp, consumed by the pipeline selftest
-print(json.dumps({"echo": (mine / "entry.txt").read_text(encoding="utf-8").strip(), "stamp": "exw-r3:" + os.urandom(2).hex()}))
+WORD_ROOM = 24
+
+Verdict = collections.namedtuple("Verdict", "word units ok room")
+
+
+def fetch_word():
+    root = os.path.dirname(os.path.realpath(__file__))
+    stream = open(os.path.join(root, "entry.txt"), encoding="utf-8")
+    content = stream.read().strip()
+    stream.close()
+    return content
+
+
+def judge(content):
+    pieces = content.split()
+    v = Verdict(content, len(content), len(pieces) == 1 and 0 < len(content) <= WORD_ROOM, WORD_ROOM)
+    return v
+
+
+def offload(word):
+    bay = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
+    os.makedirs(bay, exist_ok=True)
+    target = open(os.path.join(bay, "entry.txt"), "w", encoding="utf-8")
+    target.write(word)
+    target.close()
+
+
+def main():
+    w = fetch_word()
+    offload(w)
+    print(json.dumps(judge(w)._asdict()))
+
+
+if __name__ == "__main__":
+    main()
