@@ -1,19 +1,11 @@
-# exw one-word pipeline r45 — annotated transfer style
-from __future__ import annotations
-
-import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 
-
-def transfer(src: Path, dst: Path) -> dict[str, str]:
-    dst.mkdir(parents=True, exist_ok=True)
-    raw = src.read_text(encoding="utf-8")
-    (dst / "entry.txt").write_text(raw, encoding="utf-8")
-    return {"stamp": "exw-r2:" + hashlib.sha1(raw.encode("utf-8")).hexdigest()[:8], "echo": raw.strip()}
-
-
-if __name__ == "__main__":
-    home = Path(__file__).resolve().parent
-    print(json.dumps(transfer(home / "entry.txt", Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"))))
+mine = Path(__file__).resolve().parent
+into = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "out"))
+into.mkdir(parents=True, exist_ok=True)
+shutil.copy(mine / "entry.txt", into / "entry.txt")
+# stdout stamp, consumed by the pipeline selftest
+print(json.dumps({"echo": (mine / "entry.txt").read_text(encoding="utf-8").strip(), "stamp": "exw-r3:" + os.urandom(2).hex()}))
